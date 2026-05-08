@@ -172,4 +172,153 @@ job:
 
 ## 6. 최종 산출물
 
-(8단계 산출물 제시 후 추가)
+### ① 제안서 사이트 URL
+
+https://proposal-router.claude-ai-b27.workers.dev/proposal-facility-inspection-report-app/
+
+### ② 지원 금액
+
+```
+18,000,000원
+```
+
+### ③ 지원 기간
+
+```
+90일
+```
+
+### ④ 클라이언트 질문 답변
+
+**Q1: 유사 공공기관 보고서 생성 프로젝트 수행 실적**
+
+VC 투자조합 운용사 대상 SaaS에서 한국 금융 규제 기관 제출용 VICS 양식 5종을 자동 작성·SFTP 자동 제출하는 시스템을 단독으로 14개월간 직접 구축·운영하였습니다. 펀드 데이터 자동 채움, 다단계 결재 워크플로우 연동, 전자서명·SVG 인감 자동 생성, 서식 무결성 검증까지 엔드투엔드 자동화를 구현하였으며, 총 PR 1,652건·프론트엔드 50+ 페이지·백엔드 22개 도메인 모듈·데이터 엔티티 80+ 규모를 한 명이 풀스택으로 운영한 실적이 있습니다. 본 프로젝트의 MS Word 양식 자동 생성 + 복잡한 표·서식 무결성 보장 요구를 동일한 검증된 패턴으로 구현합니다.
+
+**Q2: 데이터 보안 및 앱 서버 구축 방안**
+
+공공기관 제출 데이터에 부합하도록 다음 보안 설계를 적용합니다.
+
+- 통신 보안: 모든 API/모바일 통신 TLS 1.3 암호화 + Certificate Pinning 적용
+- 저장소 보안: PostgreSQL 컬럼 단위 AES-256 암호화 (개인정보·점검 결과 필드), 키는 KMS 분리 관리
+- 인증/접근: JWT 기반 인증 + Refresh Token Rotation + 6단계 RBAC(CASL) + 사용자별 디바이스 바인딩
+- 감사 로그: 모든 CRUD/로그인/문서 출력에 대한 변경 이력 기록 (책임 추적성 확보)
+- 인프라: AWS 기준 VPC + Private Subnet RDS + S3 Bucket Policy + IAM Least-Privilege, 또는 클라이언트 지정 인프라
+- 모바일 보안: 안드로이드 KeyStore / iOS Keychain 활용, 로컬 SQLite 또한 SQLCipher 적용 검토
+- CI/CD 보안 점검: 의존성 취약점 스캔(npm audit + Trivy), 정적 분석(ESLint Security), 빌드 산출물 서명
+
+**Q3: 기획·앱 개발·데이터 관리·유지보수 비용이 분리된 상세 견적**
+
+| 구분 | 항목 | 비율 | 금액 (원, VAT 별도) |
+|------|------|------|------|
+| ① 기획·디자인 | 요구사항 정의 / IA / Figma UI/UX / DB(ERD) / API 명세 | 15% | 2,700,000 |
+| ② 앱 개발 | Flutter 모바일 (Android/iOS) — 동적 체크리스트, 오프라인 sync, 사진 캡션, 자동 판정 UI, 최종 확인 페이지 | 40% | 7,200,000 |
+| ③ 데이터 관리 | NestJS 백엔드(sync API·마스터 데이터) + 관리자 웹 + MS Word 문서 자동 생성 엔진 | 35% | 6,300,000 |
+| ④ QA·배포 | 디바이스 호환성 / 스토어 등록 / 클라우드 배포 / 보안 점검 | 10% | 1,800,000 |
+| **합계** | | **100%** | **18,000,000** |
+
+유지보수(별도 계약, 미팅 시 협의):
+- Tier 1 (기본): 월 80만~120만 원 — 정기 점검·버그 수정·보안 패치·8시간 응대
+- Tier 2 (표준): 월 150만~200만 원 — Tier 1 + 월 5 M/D 이내 기능 개선·우선 응대
+- Tier 3 (프리미엄): 월 280만~350만 원 — Tier 2 + 월 10 M/D 이내 신규 기능 개발·24시간 응대·SLA 99.5%
+
+### ⑤ 지원 내용 (전체 텍스트)
+
+```
+안녕하세요, 시설물 성능점검 및 보고서 자동 생성 앱 구축 프로젝트에 지원합니다.
+
+본 프로젝트에 대한 상세 제안서(견적서, 공수계산서, PRD, 일정, 포트폴리오)를 별도 페이지로 준비하였습니다. 아래 링크에서 확인해 주시면 감사하겠습니다.
+▶ 제안서 상세 페이지: https://proposal-router.claude-ai-b27.workers.dev/proposal-facility-inspection-report-app/
+▶ 위시켓 포트폴리오: https://www.wishket.com/partners/p/blueverse1/
+
+---
+
+<프로젝트 진행 제안>
+
+■ 프로젝트 분석
+- 핵심 가치: 현장 입력 편의성 + MS Word 보고서 무결점 자동 생성
+- 4대 도전 과제: ① 통신 음영지역 오프라인 sync ② 사진 메타데이터 캡션 자동 합성 ③ 측정값 자동 적합/부적합 판정 ④ 복잡한 표/서식 포함 공공기관 양식 무결성 보장
+- 기술 선택: Flutter + Clean Architecture(BLoC) / NestJS + TypeORM / PostgreSQL / docxtemplater / AWS — 본 프로젝트의 모든 비기능 요구사항(성능·보안·확장성)을 검증된 조합으로 충족
+- 우선순위 매핑: 1순위 금액 → 범위 상한 90% 책정 / 2순위 완성도 → 90일 일정 + 80% 버퍼 확보 / 3순위 일정 → 4단계 마일스톤·각 단계 검수 후 진행
+
+■ 작업 일정
+
+[Phase 1: 기획·설계·디자인] Day 1–22 (3주)
+- 요구사항 정의서 / IA / DB 설계서(ERD) / API 명세서 / Figma UI/UX 디자인(~25 화면) / MS Word 양식 변수 매핑 사양서
+
+[Phase 2: 백엔드·관리자 웹·문서 엔진] Day 23–55 (5주)
+- NestJS API(인증/RBAC/마스터/sync) / Next.js 관리자 웹 / docxtemplater 기반 MS Word 자동 생성 엔진 / 1차 검수(양식 깨짐 0% 검증)
+
+[Phase 3: Flutter 모바일 앱·통합] Day 56–80 (4주)
+- Flutter Android/iOS 앱 / 동적 체크리스트 / 오프라인 SQLite sync / 사진 캡션 합성 / 자동 판정 UI / 최종 확인 페이지 / 2차 검수(통합 시나리오)
+
+[Phase 4: QA·배포·인수] Day 81–90 (1.5주)
+- 디바이스 호환성 검증(4종 이상) / 스토어 등록 / 운영 환경 배포 / 보안 점검 / 매뉴얼 / 3개월 무상 하자 보수 시작
+
+■ 마일스톤 및 산출물
+- M1 (Day 22) 설계 완료: 요구사항·ERD·API 명세·Figma 클라이언트 승인
+- M2 (Day 55) 문서 엔진 완료: 샘플 데이터 → MS Word 자동 생성 시연 (서식 깨짐 0%)
+- M3 (Day 80) 통합 베타: 현장 시나리오 1건 완주(오프라인 입력 → 동기화 → 보고서 생성)
+- M4 (Day 90) 최종 인수: 스토어 배포 / 운영 환경 / 매뉴얼 / 소스 인계
+
+■ 미팅 시 협의 필요 사항
+- 클라이언트 제공 RFP 및 MS Word 보고서 원본 양식(여러 종이라면 우선순위)
+- 점검 대상 설비 분류 체계 / 기준치 마스터 데이터 범위
+- 인프라 운영 환경 (AWS / 사내 IDC / 클라이언트 지정 호스팅)
+- 사용자 권한 체계 및 RBAC 역할 정의
+- Apple Developer / Google Play Console 계정 보유 여부, 사내 배포(MDM) 여부
+- 유지보수 Tier 결정 (월 단위 의뢰 예정 사항)
+- 1·2회차 점검 데이터 마이그레이션 필요 여부 (기존 데이터 존재 시)
+
+---
+
+<유사 프로젝트 진행 경험>
+
+▶ VC 투자조합 관리·VICS 규제 보고 자동화 플랫폼 (2023.11~2024.12, 14개월)
+- 프로젝트 유형: B2B SaaS / 핀테크 / 업무자동화
+- 핵심 기능: VICS 규제 5종 양식 자동 작성·SFTP 자동 제출 / AI 투심보고서 자동 생성 / 5중 보안(JWT·2FA·KYC·IP·GeoIP) / 7중 PDF 문서 처리 / 한국형 다단계 전자결재
+- 유사점: 공공기관 제출용 양식 자동 생성과 동일한 패턴 (5종 규제 양식 무결점 자동 출력 운영 검증) / 표·인감·전자서명 포함 복잡 양식 처리 / 금융급 보안 모델
+- 기술 스택: Next.js 13 / NestJS 10 / TypeORM / MySQL / Lexical+Yjs / JWT·2FA·CASL / AWS·CloudFormation / ChatGPT·Document AI
+
+▶ 시니어 주간보호 통합 관리 플랫폼 (2025년, ~6개월)
+- 프로젝트 유형: B2B SaaS / 헬스케어 / 멀티 플랫폼
+- 핵심 기능: Flutter 단일 코드베이스 6 플랫폼(Android/iOS/Web/macOS/Windows/Linux) / 종사자 모바일 앱 + 관리자 웹 / 전자서명 기반 투약의뢰서 / RBAC 6개 역할 + 2FA + WAF / AWS CDK IaC
+- 유사점: 본 프로젝트와 동일한 "현장 작업자 모바일 앱 + 관리자 웹" 구조 / Flutter+NestJS+Next.js 권장 스택 풀 일치 / 규제 산업 컴플라이언스 경험 / 6단계 RBAC·전자서명을 공공기관 데이터 보호에 직접 적용
+- 기술 스택: Flutter 3.35·BLoC·Clean Architecture / NestJS 10·TypeORM / Next.js 13·MUI·CASL / MySQL 8 / AWS CDK·Docker / Firebase Auth·FCM
+
+▶ 디지털 명함·프로페셔널 네트워킹 플랫폼 (2025.05~2025.08, 3개월)
+- 프로젝트 유형: B2B SaaS / 네트워킹 / 멀티 플랫폼
+- 핵심 기능: OCR 명함 스캐닝(사진→디지털 변환) / BLE+GPS 이중 모드 오프라인 탐색 / Signal Protocol E2E 암호화 / 12개 마이크로서비스 분산 / Firebase App Check + AWS KMS
+- 유사점: 통신 불안정 환경 대응 sync 큐 운영 검증 / 사진 자동 처리 파이프라인(OCR·메타데이터·압축) 운영 / 금융급 E2E 암호화·KMS 키 관리 / Flutter Clean Architecture
+- 기술 스택: Flutter 3.22·BLoC / Express.js·Sequelize·PostgreSQL / Next.js 15·Tailwind / Signal Protocol·AWS KMS·GCP Cloud Run / Firebase App Check
+
+---
+
+<사용 기술과 툴>
+
+▶ 개발 기술
+- Client: Flutter 3.x · Dart · BLoC · Clean Architecture · SQLite(Drift)
+- Backend: NestJS 10 · TypeScript · Node.js 20 · TypeORM · OpenAPI 3.0
+- Admin Web: Next.js 14 · React 18 · TypeScript · Tailwind CSS
+- Database: PostgreSQL 15 (트랜잭션·JSON 컬럼 활용)
+- Document Engine: docxtemplater (Word .docx 변수·표·이미지 자동 매핑) · Sharp (사진 캡션 합성)
+- Security: JWT · CASL RBAC · AES-256 · TLS 1.3 · Certificate Pinning · 감사 로그
+- Infra: AWS (EC2·RDS·S3·KMS) · Docker · GitHub Actions
+
+▶ 개발 도구 및 인프라
+- 버전 관리: GitHub
+- CI/CD: GitHub Actions (자동 빌드·테스트·배포)
+- 클라우드: AWS (또는 클라이언트 지정 환경)
+- 컨테이너: Docker / Docker Compose
+
+▶ 커뮤니케이션
+- 일일 진행 공유: Slack 또는 카카오톡
+- 주간 미팅: Zoom / Google Meet
+- 문서 공유: Notion 또는 Google Docs
+- 이슈 트래킹: GitHub Issues 또는 Linear
+```
+
+### ⑥ 관련 포트폴리오 추천 (위시켓 폼)
+
+1. **VC 투자조합 관리 플랫폼 (Series-B)** — 5종 규제 양식 자동 작성·SFTP 제출 운영 경험. 본 프로젝트의 MS Word 보고서 자동 생성·서식 무결성 요구에 1:1 매칭
+2. **시니어 주간보호 통합 관리 플랫폼 (Harmony Link)** — Flutter+NestJS+Next.js 풀스택, 6 플랫폼 단일 코드베이스, 전자서명·RBAC 6단계. 본 프로젝트와 동일한 "현장 모바일 앱 + 관리자 웹" 구조 검증
+3. **디지털 명함·네트워킹 플랫폼 (Connectin)** — Flutter 오프라인 sync(BLE+GPS), 사진 OCR·메타데이터 처리, Signal Protocol E2E. 본 프로젝트의 음영지역 sync·사진 캡션·금융급 보안 직접 매칭
