@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="시설물 성능점검 및 보고서 자동 생성 앱 구축 — 프로젝트 제안서" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT@2/fonts/variable/woff2/SUIT-Variable.css" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['SUIT Variable', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          },
+          colors: {
+            brand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              600: '#0284c7',
+              700: '#0369a1'
+            }
+          },
+          boxShadow: {
+            soft: '0 10px 30px -18px rgba(15, 23, 42, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root { color-scheme: light; font-size: 16px; }
+    body {
+      font-family: 'SUIT Variable', sans-serif;
+      font-size: 1rem;
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(14, 165, 233, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 82%, rgba(2, 132, 199, 0.06), transparent 48%);
+    }
+    .doc-content h1, .doc-content h2, .doc-content h3, .doc-content h4 {
+      color: rgb(15 23 42); font-weight: 700; letter-spacing: -0.01em;
+      line-height: 1.3; margin-top: 1.6em; margin-bottom: 0.7em;
+    }
+    .doc-content h1 { font-size: 2rem; margin-top: 0.2em; }
+    .doc-content h2 { font-size: 1.4rem; }
+    .doc-content h3 { font-size: 1.15rem; }
+    .doc-content p, .doc-content li {
+      color: rgb(51 65 85); line-height: 1.8; font-size: 1rem;
+    }
+    .doc-content p, .doc-content ul, .doc-content ol,
+    .doc-content table, .doc-content pre, .doc-content blockquote {
+      margin-bottom: 1rem;
+    }
+    .doc-content ul, .doc-content ol { padding-left: 1.2rem; }
+    .doc-content ul { list-style: disc; }
+    .doc-content ol { list-style: decimal; }
+    .doc-content table {
+      width: 100%; border-collapse: collapse;
+      border: 1px solid rgb(226 232 240); border-radius: 0.75rem;
+      overflow: hidden; font-size: 1rem;
+    }
+    .doc-content th, .doc-content td {
+      border: 1px solid rgb(226 232 240); padding: 0.7rem 0.8rem;
+      text-align: left; vertical-align: top;
+    }
+    .doc-content th {
+      background: rgb(248 250 252); color: rgb(30 41 59); font-weight: 600;
+    }
+    .doc-content pre, .doc-content code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+    .doc-content pre {
+      background: rgb(15 23 42); color: rgb(226 232 240);
+      padding: 1rem; border-radius: 0.75rem; overflow-x: auto;
+      font-size: 1rem; line-height: 1.65;
+    }
+    .doc-content p code, .doc-content li code,
+    .doc-content td code, .doc-content th code {
+      background: rgb(241 245 249); color: rgb(15 23 42);
+      border: 1px solid rgb(226 232 240); border-radius: 0.4rem;
+      padding: 0.08rem 0.4rem; font-size: 1em;
+    }
+    .doc-content blockquote {
+      border-left: 3px solid rgb(14 165 233); padding-left: 0.85rem;
+      color: rgb(71 85 105); background: rgb(240 249 255);
+      border-radius: 0.5rem; padding-top: 0.55rem; padding-bottom: 0.55rem;
+    }
+    .text-xs { font-size: 1rem !important; }
+    .timeline { position: relative; padding-left: 2rem; }
+    .timeline::before {
+      content: ''; position: absolute; left: 0.6rem; top: 0.25rem; bottom: 0.25rem;
+      width: 2px; background: rgb(186 230 253);
+    }
+    .timeline-item { position: relative; margin-bottom: 1.75rem; }
+    .timeline-item::before {
+      content: ''; position: absolute; left: -1.65rem; top: 0.35rem;
+      width: 0.75rem; height: 0.75rem; border-radius: 50%;
+      background: rgb(2 132 199); border: 3px solid rgb(224 242 254);
+    }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+    #sidebar-backdrop { display: none; }
+    #sidebar-backdrop.open { display: block; }
+    @media (max-width: 1023px) {
+      #sidebar { transform: translateX(-100%); transition: transform 0.2s ease; position: fixed; top: 0; left: 0; z-index: 40; height: 100vh; width: 80vw; max-width: 320px; }
+      #sidebar.open { transform: translateX(0); }
+    }
+  </style>
+  <title>시설물 성능점검 및 보고서 자동 생성 앱 구축 — 프로젝트 제안서</title>
+</head>
+<body class="text-slate-800 font-sans antialiased">
+  <div class="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
+
+    <header class="mb-6 rounded-2xl border border-slate-200/70 bg-white/85 px-5 py-3 shadow-soft backdrop-blur">
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="sidebar-toggle" class="lg:hidden inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm font-medium text-slate-700 hover:border-sky-300 hover:text-sky-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          메뉴
+        </button>
+        <a href="#home" class="inline-flex items-center shrink-0 text-sm font-bold tracking-tight text-slate-800">
+          프로젝트 제안서
+        </a>
+        <div class="hidden sm:block ml-auto text-right">
+          <p class="text-sm font-semibold tracking-[0.04em] text-sky-700/90">시설물 성능점검 및 보고서 자동 생성 앱 구축</p>
+          <p class="text-xs text-slate-400">프로젝트 제안서</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)]">
+
+      <div id="sidebar-backdrop" class="fixed inset-0 bg-black/30 z-30 lg:hidden" onclick="closeSidebar()"></div>
+      <aside id="sidebar" class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 shadow-soft backdrop-blur lg:sticky lg:top-6 lg:h-[calc(100vh-4rem)] lg:overflow-auto">
+        <nav id="nav" class="space-y-1">
+          <a href="#home" data-page="home" class="nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700">홈</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">제안서</p>
+          <a href="#overview" data-page="overview" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">프로젝트 소개</a>
+          <a href="#estimate" data-page="estimate" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">견적서</a>
+          <a href="#manday" data-page="manday" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">공수계산서</a>
+          <a href="#prd" data-page="prd" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">PRD</a>
+          <div class="my-3 border-t border-slate-200"></div>
+          <p class="mb-2 mt-1 px-1 text-sm font-semibold tracking-[0.14em] text-slate-400">일정 & 경험</p>
+          <a href="#timeline" data-page="timeline" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">일정 제안</a>
+          <a href="#portfolio" data-page="portfolio" class="nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900">유사 프로젝트 경험</a>
+        </nav>
+      </aside>
+
+      <main class="min-w-0">
+
+        <!-- ═══ HOME ═══ -->
+        <div id="page-home" class="page-section active space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-6 shadow-soft backdrop-blur md:p-8">
+            <p class="mb-2 text-xs font-semibold tracking-[0.2em] text-sky-700/80">프로젝트 제안서</p>
+            <h1 class="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">시설물 성능점검 및 보고서 자동 생성 앱 구축</h1>
+            <p class="mt-3 max-w-3xl text-sm leading-7 text-slate-600 md:text-base">현장 점검자의 입력 편의성을 극대화하는 Flutter 크로스플랫폼 앱과, 수집 데이터를 공공기관 제출용 MS Word 보고서로 무결점 자동 생성하는 서버 솔루션을 통합 구축합니다. 통신 음영지역 오프라인 동기화, 사진 메타데이터 캡션, 측정값 자동 적합 판정까지 — 현장 업무 디지털 전환의 모든 요소를 단일 시스템으로 제공합니다.</p>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">1,800만원 (VAT 별도)</span>
+              <span class="inline-flex rounded-full border border-sky-200 bg-sky-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-sky-700">90일</span>
+              <span class="inline-flex rounded-full border border-amber-200 bg-amber-100 px-2.5 py-1 text-sm font-semibold tracking-[0.12em] text-amber-700">모바일 앱 · 업무자동화 · IT 서비스</span>
+              <a href="https://www.wishket.com/project/155166/" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-sm font-medium text-slate-500 transition hover:border-sky-300 hover:text-sky-700">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                원본 공고
+              </a>
+            </div>
+          </div>
+
+          <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            <a href="#overview" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">소개</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">프로젝트 소개</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">프로젝트 분석, 핵심 요구사항 정리, 제안 포인트</p>
+            </a>
+            <a href="#estimate" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">비용</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">견적서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기획 / 앱 / 데이터 / 유지보수 분리 견적</p>
+            </a>
+            <a href="#manday" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">공수</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">공수계산서</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능별 개발 공수(man-day) 산출 내역</p>
+            </a>
+            <a href="#prd" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">기획</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">PRD</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">기능 요구사항 정의서, 사용자 스토리, 기술 제약</p>
+            </a>
+            <a href="#timeline" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">일정</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">일정 제안</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">단계별 마일스톤 및 산출물 일정표</p>
+            </a>
+            <a href="#portfolio" class="group rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+              <div class="mb-3 inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">경험</div>
+              <h2 class="text-lg font-semibold tracking-tight text-slate-900 group-hover:text-sky-700">유사 프로젝트 경험</h2>
+              <p class="mt-2 text-sm leading-7 text-slate-600">유사 프로젝트 수행 경험 및 기술 스택</p>
+            </a>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">6 플랫폼</p>
+              <p class="mt-1 text-sm text-slate-500">단일 코드베이스 멀티 플랫폼 운영</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">5종</p>
+              <p class="mt-1 text-sm text-slate-500">규제 양식 자동 보고서 생성 경험</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">133K+ LOC</p>
+              <p class="mt-1 text-sm text-slate-500">Flutter+NestJS 풀스택 운영 경험</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">100%</p>
+              <p class="mt-1 text-sm text-slate-500">기획·디자인·개발·배포 직접 수행</p>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">각 메뉴를 클릭하시면 상세 내용을 확인하실 수 있습니다.</p>
+          </div>
+        </div>
+
+        <!-- ═══ 프로젝트 소개 ═══ -->
+        <div id="page-overview" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>프로젝트 소개</h1>
+              <blockquote>현장 점검 데이터 입력 → 자동 적합/부적합 판정 → MS Word 보고서 자동 생성까지, 시설물 성능점검 업무의 디지털 전환을 단일 솔루션으로 완성합니다.</blockquote>
+
+              <h2>프로젝트 개요</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td><a href="https://www.wishket.com/project/155166/" target="_blank" rel="noopener noreferrer" class="text-sky-700 underline decoration-sky-300 hover:decoration-sky-500">시설물 성능점검 및 보고서 자동 생성 앱 구축</a></td></tr>
+                <tr><td>카테고리</td><td>모바일 앱(Android/iOS) · 업무자동화·RPA · IT 서비스 구축</td></tr>
+                <tr><td>제안 금액</td><td>1,800만원 (VAT 별도)</td></tr>
+                <tr><td>제안 기간</td><td>90일 (계약 체결 즉시 시작)</td></tr>
+                <tr><td>핵심 기술</td><td>Flutter · NestJS · PostgreSQL · docxtemplater · AWS</td></tr>
+              </table>
+
+              <h2>핵심 요구사항 분석</h2>
+              <ul>
+                <li><strong>점검 대상 설정 및 스마트 체크리스트</strong> — 관리자가 설정한 과업 대상 설비 선택 시 해당 체크리스트만 동적 활성화, 1회차(유지점검) 데이터 연동 및 2회차(성능점검) 시 이전 이력 조회</li>
+                <li><strong>오프라인 우선(Offline-First) 동기화</strong> — 통신 음영지역에서도 로컬 SQLite로 데이터 임시 저장, 네트워크 복구 시 서버 자동 충돌 해결 동기화</li>
+                <li><strong>지능형 사진 메타데이터</strong> — 앱 내 촬영 시 공사명/공종/위치/점검내용/일자를 캡션(워터마크)으로 자동 합성, 계측 장비 선택 시 등록된 장비 사진 자동 첨부</li>
+                <li><strong>측정값 자동 판정 엔진</strong> — 입력값을 시스템 기준치와 비교하여 적합/부적합(O, X) 자동 판정, 부적합 판정 시 부적합 사항 및 조치 사항 직접 입력 필수 안내</li>
+                <li><strong>MS Word 보고서 자동 생성 (핵심)</strong> — 복잡한 표/서식이 포함된 공공기관 양식에 데이터/사진을 지정 위치에 자동 매핑, 서식 깨짐 0% 보장</li>
+                <li><strong>현장 작업자 UX 최적화</strong> — 가독성 우선 간소화 UI, 최종 확인 페이지에서 미입력 항목 리스트업, 고정 선택지 외 '기타' 자유 텍스트 입력 지원</li>
+                <li><strong>공공기관급 데이터 보안</strong> — 통신 구간 TLS 1.3 암호화, DB 컬럼 단위 AES-256 암호화, 6단계 RBAC 접근 제어</li>
+                <li><strong>관리자 웹 패널</strong> — 점검 대상/기준치/마스터 데이터 관리, 보고서 검수/배포, 사용자 권한 관리</li>
+              </ul>
+
+              <h2>제안 포인트</h2>
+              <h3>1. 공공기관 보고서 자동 생성 검증된 역량</h3>
+              <p>VC 펀드 운용사를 위한 VICS 규제 5종 양식 자동 작성·SFTP 자동 제출 시스템을 단독으로 구축한 경험이 있습니다. 복잡한 공공기관 양식의 표·인감·서명·동적 데이터 매핑을 무결점으로 처리한 운영 사례를 보유하고 있어, 본 프로젝트의 핵심인 MS Word 양식 깨짐 없는 자동 생성 요구를 안정적으로 충족합니다.</p>
+
+              <h3>2. Flutter 기반 멀티 플랫폼 단일 코드베이스 구축 경험</h3>
+              <p>Flutter 3.35 + Clean Architecture(BLoC) 기반으로 Android/iOS/Web/macOS/Windows/Linux 6개 플랫폼을 단일 코드베이스로 운영한 헬스케어 플랫폼을 6개월간 직접 구축·배포한 이력이 있습니다. 본 프로젝트는 Android/iOS 2개 플랫폼만 요구하므로 안정적·여유 있는 일정 운영이 가능합니다.</p>
+
+              <h3>3. 오프라인 동기화 시나리오 실전 검증</h3>
+              <p>BLE+GPS 하이브리드 오프라인 디스커버리, Sequelize 기반 충돌 해결 sync 큐 등 통신 불안정 환경 대응 아키텍처를 마이크로서비스 12개로 운영한 경험을 본 프로젝트의 통신 음영지역 sync 요구에 직접 적용합니다.</p>
+
+              <h3>4. 공공기관급 보안 5중 구조 적용</h3>
+              <p>JWT + 2FA + IP 화이트리스트 + GeoIP 추적 + DLP를 적용한 금융 기관급 보안 아키텍처 운영 경험을 바탕으로, 통신 구간 TLS 1.3 + 컬럼 단위 AES-256 암호화 + 감사 로그 + 6단계 RBAC를 본 프로젝트에 적용합니다.</p>
+
+              <h3>5. 분리된 상세 견적 제공</h3>
+              <p>클라이언트 요청에 따라 ① 기획·디자인 ② 앱 개발 ③ 데이터 관리(BE+관리자 웹+문서 엔진) ④ 유지보수 4개 영역으로 비용을 명확히 분리하여 견적서를 제공합니다.</p>
+
+              <h2>사용 기술 및 툴</h2>
+              <h3>개발 기술</h3>
+              <div class="flex flex-wrap gap-2 not-prose mb-4">
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Flutter 3.x</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Dart</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">BLoC</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Clean Architecture</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">SQLite (Drift)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">NestJS 10</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">TypeScript</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Node.js 20</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">TypeORM</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">PostgreSQL 15</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Next.js 14</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">docxtemplater</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Sharp (이미지 합성)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">JWT + RBAC (CASL)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">AES-256 / TLS 1.3</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">AWS (EC2/RDS/S3)</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">Docker</span>
+                <span class="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-sm font-medium text-sky-700">GitHub Actions</span>
+              </div>
+              <h3>협업 및 커뮤니케이션</h3>
+              <div class="flex flex-wrap gap-2 not-prose">
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Slack / 카카오톡</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Zoom / Google Meet</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Notion</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">GitHub Issues</span>
+                <span class="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-sm font-medium text-amber-700">Figma</span>
+              </div>
+            </article>
+          </div>
+        </div>
+
+        <!-- ═══ 견적서 ═══ -->
+        <div id="page-estimate" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>견적서</h1>
+              <blockquote>본 견적서는 클라이언트 요청에 따라 ① 기획·디자인 ② 앱 개발 ③ 데이터 관리(BE+관리자 웹+문서 엔진) ④ 유지보수 4개 영역으로 분리하여 산출되었습니다.</blockquote>
+
+              <h2>견적 요약</h2>
+              <table>
+                <tr><th>항목</th><th>내용</th></tr>
+                <tr><td>프로젝트명</td><td>시설물 성능점검 및 보고서 자동 생성 앱 구축</td></tr>
+                <tr><td>제안 금액</td><td><strong>18,000,000원 (VAT 별도)</strong></td></tr>
+                <tr><td>제안 기간</td><td>90일</td></tr>
+                <tr><td>견적 유효기간</td><td>제안일로부터 30일</td></tr>
+              </table>
+
+              <h2>분리 견적 (1) — 본 프로젝트 4개 영역 구성</h2>
+              <table>
+                <thead>
+                  <tr><th>구분</th><th>항목</th><th>수량</th><th>비율</th><th>금액 (원)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>① 기획 · 디자인</td><td>요구사항 정의 / IA / UI/UX (Figma) / DB 설계(ERD) / API 명세서</td><td>1식</td><td>15%</td><td>2,700,000</td></tr>
+                  <tr><td>② 앱 개발</td><td>Flutter 모바일 앱 (Android/iOS) — 동적 체크리스트 / 오프라인 sync / 사진 캡션 / 자동 판정 UI / 최종 확인 페이지</td><td>1식</td><td>40%</td><td>7,200,000</td></tr>
+                  <tr><td>③ 데이터 관리</td><td>NestJS 백엔드 (sync API · 마스터 데이터) + 관리자 웹 + MS Word 문서 자동 생성 엔진</td><td>1식</td><td>35%</td><td>6,300,000</td></tr>
+                  <tr><td>④ QA · 배포</td><td>디바이스 호환성 테스트 / 스토어 등록 / 클라우드 배포 / 보안 점검</td><td>1식</td><td>10%</td><td>1,800,000</td></tr>
+                </tbody>
+                <tfoot>
+                  <tr><th colspan="4">합계 (VAT 별도)</th><th>18,000,000원</th></tr>
+                </tfoot>
+              </table>
+
+              <h2>분리 견적 (2) — 유지보수 (별도, 미팅 시 협의)</h2>
+              <table>
+                <thead>
+                  <tr><th>구분</th><th>내용</th><th>월 단위 비용 (원)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>기본 유지보수 (Tier 1)</td><td>월 1회 정기 점검 / 버그 수정 / 보안 패치 / 모니터링 / 8시간 응대</td><td>800,000 ~ 1,200,000 / 월</td></tr>
+                  <tr><td>표준 유지보수 (Tier 2)</td><td>Tier 1 + 기능 개선 (월 5 M/D 이내) / 점검 양식 추가 대응 / 우선 응대</td><td>1,500,000 ~ 2,000,000 / 월</td></tr>
+                  <tr><td>프리미엄 유지보수 (Tier 3)</td><td>Tier 2 + 신규 기능 개발 (월 10 M/D 이내) / 24시간 응대 / SLA 99.5%</td><td>2,800,000 ~ 3,500,000 / 월</td></tr>
+                </tbody>
+              </table>
+              <p><strong>※ 유지보수는 본 견적과 별도 계약입니다.</strong> 운영 중 트래픽·점검 업종 확장·장애 발생 빈도에 따라 Tier를 미팅에서 협의하여 결정합니다.</p>
+
+              <h2>산정 근거</h2>
+              <ul>
+                <li><strong>금액 산정</strong>: 클라이언트 제시 범위(1,000~2,000만원) 상한 기준으로 핵심 요구사항(오프라인 sync·사진 캡션·MS Word 무결점 생성·공공기관 보안)을 모두 무리 없이 구현 가능한 18백만원으로 책정</li>
+                <li><strong>영역별 비율</strong>: 기획·디자인 15% / 앱 40% / 데이터관리 35% / QA·배포 10% (현장 입력 UX와 문서 자동 생성 엔진이 핵심 가치라 판단)</li>
+                <li><strong>유사 프로젝트 경험 반영</strong>: 5종 규제 양식 자동 보고서 / Flutter 6 플랫폼 / 마이크로서비스 12개 운영 이력 기반 효율적 산출</li>
+                <li><strong>VAT 별도</strong> · 10만원 단위 반올림</li>
+              </ul>
+
+              <h2>포함 사항</h2>
+              <ul>
+                <li>모바일 앱 소스코드 원본 (Flutter, Android/iOS 빌드 설정 포함)</li>
+                <li>백엔드 / 관리자 웹 소스코드 원본</li>
+                <li>MS Word 양식 문서 자동 생성 엔진 및 양식 등록 가이드</li>
+                <li>시스템 아키텍처 / DB 설계서(ERD) / API 명세서</li>
+                <li>관리자 매뉴얼 / 사용자 매뉴얼</li>
+                <li>스토어 등록 지원 (Apple Developer / Google Play Console 계정은 클라이언트 측 준비)</li>
+                <li>3개월 무상 하자 보수</li>
+                <li>1회 운영 환경 배포 세팅 (AWS 또는 클라이언트 지정 환경)</li>
+              </ul>
+
+              <h2>불포함 사항</h2>
+              <ul>
+                <li>서버 호스팅 비용 (AWS, 클라우드 사용료)</li>
+                <li>도메인 / SSL 인증서 / 스토어 개발자 계정 비용</li>
+                <li>외부 유료 API / 푸시 알림 / SMS 발송 비용</li>
+                <li>하자 보수 기간(3개월) 이후 유지보수 (별도 계약)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- ═══ 공수계산서 ═══ -->
+        <div id="page-manday" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>공수계산서</h1>
+              <blockquote>기능별 개발 공수(Man-Day)를 산출하여 일정과 비용의 근거를 제시합니다. 총 36 M/D — 90일 일정에 충분한 버퍼 확보.</blockquote>
+
+              <h2>공수 요약</h2>
+              <table>
+                <tr><th>구분</th><th>공수 (M/D)</th><th>비율</th></tr>
+                <tr><td>기획 / 설계 / Figma 디자인</td><td>10 M/D</td><td>28%</td></tr>
+                <tr><td>모바일 앱 (Flutter)</td><td>9 M/D</td><td>25%</td></tr>
+                <tr><td>백엔드 API (NestJS)</td><td>6 M/D</td><td>17%</td></tr>
+                <tr><td>관리자 웹 (Next.js)</td><td>2 M/D</td><td>5%</td></tr>
+                <tr><td>MS Word 문서 생성 엔진</td><td>4 M/D</td><td>11%</td></tr>
+                <tr><td>QA / 배포 / 스토어 등록</td><td>3 M/D</td><td>9%</td></tr>
+                <tr><td>버퍼 (10~15%)</td><td>2 M/D</td><td>5%</td></tr>
+                <tr><th>합계</th><th>36 M/D</th><th>100%</th></tr>
+              </table>
+
+              <h2>기능별 상세 공수</h2>
+              <table>
+                <thead>
+                  <tr><th>대분류</th><th>세부 작업</th><th>담당</th><th>공수 (M/D)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td rowspan="3">기획·설계</td><td>요구사항 분석 / IA / 화면 흐름 정의</td><td>기획</td><td>2</td></tr>
+                  <tr><td>DB 스키마(ERD) / API 명세서</td><td>설계</td><td>1.5</td></tr>
+                  <tr><td>Figma UI/UX (모바일+관리자 웹 ~25 화면)</td><td>디자인</td><td>3</td></tr>
+                  <tr><td colspan="3" style="background: rgb(248 250 252)">기획·설계 소계</td><td><strong>6.5</strong></td></tr>
+
+                  <tr><td rowspan="6">모바일 앱<br>(Flutter)</td><td>인증 / 사용자 프로필 / 권한별 진입 화면</td><td>FE</td><td>0.8</td></tr>
+                  <tr><td>점검 대상 선택 → 스마트 동적 체크리스트</td><td>FE</td><td>2</td></tr>
+                  <tr><td>측정값 입력 + 자동 적합/부적합 판정 UI</td><td>FE</td><td>1.5</td></tr>
+                  <tr><td>사진 촬영 + 캡션(워터마크) 자동 합성</td><td>FE</td><td>1.5</td></tr>
+                  <tr><td>오프라인 SQLite + 동기화 큐(충돌 해결)</td><td>FE</td><td>2</td></tr>
+                  <tr><td>최종 확인 페이지 (미입력 항목 리스트업)</td><td>FE</td><td>1.2</td></tr>
+                  <tr><td colspan="3" style="background: rgb(248 250 252)">모바일 앱 소계</td><td><strong>9</strong></td></tr>
+
+                  <tr><td rowspan="4">백엔드 API<br>(NestJS)</td><td>인증/RBAC / 점검 대상 마스터 API</td><td>BE</td><td>1.5</td></tr>
+                  <tr><td>점검 데이터 sync API (배치/충돌 처리)</td><td>BE</td><td>2</td></tr>
+                  <tr><td>사진 업로드 / S3 연동 / 메타데이터 저장</td><td>BE</td><td>1</td></tr>
+                  <tr><td>이력 조회 (1회차/2회차 연동)</td><td>BE</td><td>1.5</td></tr>
+                  <tr><td colspan="3" style="background: rgb(248 250 252)">백엔드 API 소계</td><td><strong>6</strong></td></tr>
+
+                  <tr><td rowspan="2">관리자 웹<br>(Next.js)</td><td>점검 대상 / 기준치 / 마스터 데이터 CRUD</td><td>FE</td><td>1.2</td></tr>
+                  <tr><td>점검 결과 검수 / 보고서 다운로드</td><td>FE</td><td>0.8</td></tr>
+                  <tr><td colspan="3" style="background: rgb(248 250 252)">관리자 웹 소계</td><td><strong>2</strong></td></tr>
+
+                  <tr><td rowspan="3">MS Word 엔진</td><td>docxtemplater 양식 매핑 (변수/표/이미지)</td><td>BE</td><td>2</td></tr>
+                  <tr><td>사진 자동 삽입 + 페이지 분기 / 캡션 처리</td><td>BE</td><td>1</td></tr>
+                  <tr><td>서식 검증 (표 깨짐 / 페이지 break / 폰트)</td><td>BE</td><td>1</td></tr>
+                  <tr><td colspan="3" style="background: rgb(248 250 252)">문서 엔진 소계</td><td><strong>4</strong></td></tr>
+
+                  <tr><td rowspan="3">QA·배포</td><td>디바이스 호환성 테스트 (Android/iOS 4종 이상)</td><td>QA</td><td>1</td></tr>
+                  <tr><td>스토어 등록 (Apple/Google) / 빌드 자동화</td><td>DevOps</td><td>1</td></tr>
+                  <tr><td>운영 배포 / 보안 점검 / 모니터링 설정</td><td>DevOps</td><td>1</td></tr>
+                  <tr><td colspan="3" style="background: rgb(248 250 252)">QA·배포 소계</td><td><strong>3</strong></td></tr>
+
+                  <tr><td>버퍼</td><td>변경 대응 / 추가 양식 / 검수 피드백</td><td>—</td><td>5.5</td></tr>
+                </tbody>
+              </table>
+
+              <h2>산정 기준</h2>
+              <ul>
+                <li>1 M/D = 8시간 기준 (1인 1일 작업량)</li>
+                <li>주 5일 근무 기준</li>
+                <li>버퍼 15% 이상 포함 (모바일 앱 디바이스 호환성 / 양식 추가 대응)</li>
+                <li>유사 프로젝트 수행 경험(Flutter 6 플랫폼·5종 규제 양식 자동 생성·12 마이크로서비스) 기반 효율적 개발</li>
+                <li>달력 일수 환산: 36 M/D × (7일/5근무일) ≒ 50일 → 90일 일정에 80% 버퍼 확보</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- ═══ PRD ═══ -->
+        <div id="page-prd" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>PRD (Product Requirements Document)</h1>
+              <blockquote>프로젝트 요구사항을 정의하고 기능 범위를 명확히 합니다.</blockquote>
+
+              <h2>1. 프로젝트 배경 및 목적</h2>
+              <p><strong>배경.</strong> 기존 시설물 성능점검 업무는 수기 또는 단순 타이핑 방식으로 진행되어, 현장 작업자의 입력 부담이 크고 보고서 작성·검수에 다수의 인력·시간이 소요되어 행정 효율성이 낮습니다. 또한 통신 음영지역에서 데이터 누락, 사진 메타데이터 분실, MS Word 양식 수작업 매핑에 따른 서식 오류가 빈번히 발생합니다.</p>
+              <p><strong>목적.</strong> 현장 작업자가 모바일 앱으로 직관적으로 데이터를 입력·촬영하면, 시스템이 기준치 비교를 통해 적합 여부를 자동 판정하고, 공공기관 제출용 MS Word 보고서를 서식 깨짐 없이 자동 생성하는 종합 솔루션을 구축합니다.</p>
+
+              <h2>2. 사용자 정의</h2>
+              <table>
+                <thead>
+                  <tr><th>사용자 유형</th><th>설명</th><th>주요 기능</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>현장 점검자</td><td>건축물 현장에서 점검 데이터를 입력·촬영하는 작업자</td><td>점검 대상 선택 / 동적 체크리스트 입력 / 사진 촬영 / 오프라인 동기화</td></tr>
+                  <tr><td>점검 책임자</td><td>점검 결과를 검수하고 보고서를 발행하는 책임자</td><td>점검 결과 검토 / 부적합 판정 검수 / MS Word 보고서 생성·다운로드</td></tr>
+                  <tr><td>관리자</td><td>점검 기준치·마스터 데이터·사용자 권한을 관리하는 운영자</td><td>점검 대상 설정 / 기준치 관리 / 사용자/권한 관리 / 양식 등록</td></tr>
+                  <tr><td>시스템 관리자</td><td>시스템 운영·모니터링·장애 대응 담당자</td><td>로그·감사 / 모니터링 대시보드 / 백업 관리</td></tr>
+                </tbody>
+              </table>
+
+              <h2>3. 기능 요구사항</h2>
+
+              <h3>3.1 점검 대상 설정 및 스마트 체크리스트</h3>
+              <ul>
+                <li><strong>[필수]</strong> 관리자가 설정한 과업 대상 설비 항목 선택 시 해당 체크리스트만 동적 활성화</li>
+                <li><strong>[필수]</strong> 동일 건축물 1회차(유지점검) 데이터 자동 연동, 2회차(성능점검) 시 이전 이력 조회 가능</li>
+                <li><strong>[필수]</strong> 점검 대상 입력 시 고객번호 및 점검 일자 자동 매핑</li>
+                <li><strong>[필수]</strong> 통신 음영지역 대비 로컬 SQLite 임시 저장, 네트워크 복구 시 서버 자동 동기화 (충돌 해결 포함)</li>
+              </ul>
+
+              <h3>3.2 현장 점검 편의 기능</h3>
+              <ul>
+                <li><strong>[필수]</strong> 현장 작업자 가독성을 고려한 간소화 UI (큰 글씨 / 큰 터치 영역 / 옥외 시인성)</li>
+                <li><strong>[필수]</strong> 최종 완료 전 미입력 항목 리스트업 '최종 확인 페이지'</li>
+                <li><strong>[필수]</strong> 고정 선택지 외 상황 발생 시 '기타' 자유 텍스트 입력</li>
+                <li><strong>[선택]</strong> 다크 모드 / 글씨 크기 조절</li>
+              </ul>
+
+              <h3>3.3 사진 촬영 및 지능형 메타데이터</h3>
+              <ul>
+                <li><strong>[필수]</strong> 앱 내 촬영 시 공사명·공종·위치·점검내용·일자를 사진 하단에 캡션(워터마크) 자동 합성</li>
+                <li><strong>[필수]</strong> 계측 장비 선택 시 사전 등록된 해당 계측 장비 사진 자동 연동·첨부</li>
+                <li><strong>[필수]</strong> 사진 EXIF 메타데이터(촬영 일시·GPS) 자동 보존</li>
+                <li><strong>[필수]</strong> 사진 압축·해상도 최적화 (네트워크 절감 + 보고서 품질 보장)</li>
+              </ul>
+
+              <h3>3.4 데이터 처리 및 보고서 생성 엔진 (핵심)</h3>
+              <ul>
+                <li><strong>[필수]</strong> 측정값 입력 시 시스템 기준치와 비교하여 적합/부적합 자동 판정 및 결과지(O, X) 표기</li>
+                <li><strong>[필수]</strong> 부적합 판정 시 부적합 사항 및 조치 사항 직접 입력 필수 안내 (강제 검증)</li>
+                <li><strong>[필수]</strong> 앱에서 수집된 데이터·사진을 MS Word 양식의 지정된 위치에 자동 매핑하여 신규 문서 생성·다운로드</li>
+                <li><strong>[필수]</strong> 복잡한 표·서식이 포함된 Word 문서 생성 시 서식 깨짐 0% 보장 (docxtemplater + 단위 테스트)</li>
+                <li><strong>[필수]</strong> 양식 변경 시 관리자가 신규 양식을 업로드하여 즉시 반영 (개발자 개입 없이)</li>
+              </ul>
+
+              <h3>3.5 관리자 웹 패널</h3>
+              <ul>
+                <li><strong>[필수]</strong> 점검 대상 / 기준치 / 마스터 데이터 CRUD</li>
+                <li><strong>[필수]</strong> 점검 결과 검수 / 보고서 일괄 다운로드 / 부적합 통계</li>
+                <li><strong>[필수]</strong> 사용자 / 권한(RBAC) 관리</li>
+                <li><strong>[필수]</strong> MS Word 양식 등록 / 변수 매핑 정의</li>
+              </ul>
+
+              <h2>4. 비기능 요구사항</h2>
+              <table>
+                <thead>
+                  <tr><th>항목</th><th>요구사항</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>성능 (보고서 생성)</td><td>50페이지 이내 보고서 5초 이내 생성, 사진 50장 포함 보고서 15초 이내 생성</td></tr>
+                  <tr><td>성능 (서식 무결성)</td><td>표·페이지 break·폰트·인쇄 영역 깨짐 0% — 자동 서식 검증 테스트 포함</td></tr>
+                  <tr><td>오프라인 가용성</td><td>통신 단절 상황에서도 100% 입력 가능, 네트워크 복구 시 자동 sync</td></tr>
+                  <tr><td>보안 (통신)</td><td>모든 통신 TLS 1.3 암호화, Certificate Pinning</td></tr>
+                  <tr><td>보안 (저장소)</td><td>DB 컬럼 단위 AES-256 암호화 (개인정보·점검 결과), 키는 KMS 관리</td></tr>
+                  <tr><td>보안 (접근)</td><td>JWT 기반 인증 + 6단계 RBAC + 감사 로그 (모든 CRUD 추적)</td></tr>
+                  <tr><td>가용성</td><td>월 가용성 99.5% 이상 (운영 환경)</td></tr>
+                  <tr><td>호환성 (모바일)</td><td>Android 8.0+ / iOS 14+ — 옥외 직사광선 환경 대응</td></tr>
+                  <tr><td>호환성 (Word)</td><td>MS Word 2016+ / Office 365 / 한글 오피스 호환 양식 출력</td></tr>
+                </tbody>
+              </table>
+
+              <h2>5. 기술 제약사항</h2>
+              <ul>
+                <li><strong>크로스플랫폼</strong>: Flutter 단일 코드베이스로 Android/iOS 동시 지원 (유지보수 비용 최소화)</li>
+                <li><strong>오프라인 우선</strong>: SQLite(Drift) 로컬 저장, 동기화 큐, 양방향 충돌 해결 알고리즘</li>
+                <li><strong>문서 엔진</strong>: docxtemplater (Node.js) 기반 — 클라이언트 제공 양식의 변수·표·이미지 지점을 정의하여 자동 매핑</li>
+                <li><strong>저장소</strong>: PostgreSQL 15 (트랜잭션·JSON 컬럼 활용), 사진은 S3 또는 호환 스토리지</li>
+                <li><strong>API 스타일</strong>: REST + OpenAPI 3.0 명세서 자동 생성, 실시간 sync는 멱등성 보장 배치 API</li>
+                <li><strong>법적 준수</strong>: 개인정보보호법 / 정보통신망법 / 공공기관 제출 데이터 보안 가이드라인</li>
+              </ul>
+
+              <h2>6. 범위 외 사항 (Out of Scope)</h2>
+              <ul>
+                <li>본 솔루션의 ERP / 회계 시스템 연동 (별도 협의)</li>
+                <li>점검 결과 기반 AI 예측·분석 모델 (별도 협의 — 향후 확장 가능)</li>
+                <li>다국어 지원 (현재는 한국어 기본, 영어 지원은 별도 협의)</li>
+                <li>점검 결과 PDF 자동 변환 (요청 시 추가 가능, 현재 범위는 MS Word)</li>
+                <li>3개월 무상 하자 보수 이후 유지보수 (별도 계약)</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+
+        <!-- ═══ 일정 제안 ═══ -->
+        <div id="page-timeline" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>일정 제안</h1>
+              <blockquote>총 90일 기준 4단계 마일스톤 일정. 각 단계별 산출물을 검수받고 다음 단계로 진행합니다.</blockquote>
+
+              <h2>전체 일정 요약</h2>
+              <table>
+                <thead>
+                  <tr><th>단계</th><th>기간</th><th>주요 산출물</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Phase 1: 기획·설계·디자인</td><td>Day 1–22 (3주)</td><td>요구사항 정의서, ERD, API 명세서, Figma 디자인 (~25 화면)</td></tr>
+                  <tr><td>Phase 2: 백엔드 + 관리자 웹 + 문서 엔진</td><td>Day 23–55 (5주)</td><td>NestJS API, 관리자 웹, MS Word 양식 자동 생성 엔진 (1차 검수)</td></tr>
+                  <tr><td>Phase 3: Flutter 모바일 앱 + 통합</td><td>Day 56–80 (4주)</td><td>Flutter 앱(Android/iOS) — 오프라인 sync, 사진 캡션, 자동 판정</td></tr>
+                  <tr><td>Phase 4: QA·배포·인수</td><td>Day 81–90 (1.5주)</td><td>디바이스 검증, 스토어 등록, 운영 배포, 매뉴얼, 인수 인계</td></tr>
+                </tbody>
+              </table>
+            </article>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <h2 class="mb-4 text-sm font-semibold tracking-[0.14em] text-slate-500">상세 타임라인</h2>
+            <div class="timeline">
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 1</p>
+                <h4 class="text-base font-semibold text-slate-900">기획 · 설계 · 디자인</h4>
+                <p class="mb-1 text-sm font-semibold text-amber-600">Day 1–22 (3주)</p>
+                <p class="text-sm leading-7 text-slate-600">클라이언트 제공 RFP·MS Word 양식·기능 요구사항을 분석하여 기획서·ERD·API 명세서·Figma 디자인을 산출합니다. MS Word 양식의 변수·표·이미지 지점을 사전에 정의하여 후속 개발 단계의 리스크를 제거합니다.</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>요구사항 정의서 (PRD)</li>
+                  <li>화면 흐름도 / 정보 구조 (IA)</li>
+                  <li>DB 설계서 (ERD) — PostgreSQL 기준</li>
+                  <li>API 명세서 (OpenAPI 3.0)</li>
+                  <li>Figma UI/UX 디자인 — 모바일 + 관리자 웹</li>
+                  <li>MS Word 양식 변수 매핑 사양서</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 2</p>
+                <h4 class="text-base font-semibold text-slate-900">백엔드 · 관리자 웹 · 문서 엔진</h4>
+                <p class="mb-1 text-sm font-semibold text-amber-600">Day 23–55 (5주)</p>
+                <p class="text-sm leading-7 text-slate-600">NestJS API 서버, Next.js 관리자 웹, docxtemplater 기반 MS Word 자동 생성 엔진을 구현합니다. 문서 엔진은 모바일 앱 개발 이전에 완성하여 양식 무결성을 검증합니다.</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>인증/RBAC API (JWT + 6단계 권한)</li>
+                  <li>점검 대상/기준치 마스터 API</li>
+                  <li>점검 데이터 sync API (배치/충돌 처리)</li>
+                  <li>사진 업로드 / S3 연동</li>
+                  <li>관리자 웹 — 마스터 데이터 / 보고서 검수</li>
+                  <li>MS Word 양식 자동 생성 엔진 (변수·표·이미지)</li>
+                  <li>1차 검수: 양식 깨짐 테스트 (3종 양식 시나리오)</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 3</p>
+                <h4 class="text-base font-semibold text-slate-900">Flutter 모바일 앱 · 통합</h4>
+                <p class="mb-1 text-sm font-semibold text-amber-600">Day 56–80 (4주)</p>
+                <p class="text-sm leading-7 text-slate-600">Flutter 모바일 앱(Android/iOS)을 구현하고 백엔드와 통합합니다. 오프라인 sync, 사진 캡션 합성, 자동 판정 UI 등 현장 핵심 기능을 우선 구현하고, 마지막에 최종 확인 페이지·UX 폴리시를 진행합니다.</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>Flutter 프로젝트 셋업 (BLoC + Clean Architecture)</li>
+                  <li>인증 / 점검 대상 선택 / 동적 체크리스트</li>
+                  <li>측정값 입력 + 자동 적합/부적합 판정</li>
+                  <li>사진 촬영 + 캡션(워터마크) 자동 합성</li>
+                  <li>오프라인 SQLite + 동기화 큐</li>
+                  <li>최종 확인 페이지 + 미입력 항목 검증</li>
+                  <li>2차 검수: 통합 테스트 (모바일 → 서버 → Word 보고서)</li>
+                </ul>
+              </div>
+              <div class="timeline-item">
+                <p class="text-sm font-semibold tracking-[0.14em] text-sky-700">PHASE 4</p>
+                <h4 class="text-base font-semibold text-slate-900">QA · 배포 · 인수</h4>
+                <p class="mb-1 text-sm font-semibold text-amber-600">Day 81–90 (1.5주)</p>
+                <p class="text-sm leading-7 text-slate-600">디바이스 호환성 / 보안 점검 / 스토어 등록 / 운영 배포 / 매뉴얼 작성 / 인수 인계를 진행합니다. 3개월 무상 하자 보수 시작.</p>
+                <ul class="mt-2 list-disc pl-5 text-sm text-slate-500">
+                  <li>Android/iOS 디바이스 호환성 테스트 (4종 이상)</li>
+                  <li>옥외 직사광선·터치 정확도·배터리 시나리오 검증</li>
+                  <li>보안 점검 (TLS · 암호화 · 권한 · 감사 로그)</li>
+                  <li>Apple App Store / Google Play 등록 (또는 사내 배포)</li>
+                  <li>AWS 운영 환경 배포 + 모니터링 설정</li>
+                  <li>관리자 / 사용자 매뉴얼</li>
+                  <li>최종 인수 인계 및 3개월 하자 보수 시작</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h2>마일스톤 체크포인트</h2>
+              <table>
+                <thead>
+                  <tr><th>마일스톤</th><th>시점</th><th>검수 기준</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>M1 — 설계 완료</td><td>Day 22</td><td>요구사항·ERD·API 명세·Figma 디자인 클라이언트 승인</td></tr>
+                  <tr><td>M2 — 문서 엔진 완료</td><td>Day 55</td><td>샘플 데이터 입력 → MS Word 보고서 자동 생성 시연 (서식 깨짐 0%)</td></tr>
+                  <tr><td>M3 — 통합 베타</td><td>Day 80</td><td>현장 점검 시나리오 1건 완주 (오프라인 입력 → 동기화 → 보고서 생성)</td></tr>
+                  <tr><td>M4 — 최종 인수</td><td>Day 90</td><td>스토어 배포 / 운영 환경 / 매뉴얼 / 소스 인계 완료</td></tr>
+                </tbody>
+              </table>
+
+              <h2>커뮤니케이션 계획</h2>
+              <table>
+                <tr><th>항목</th><th>방식</th><th>주기</th></tr>
+                <tr><td>일일 진행 공유</td><td>Slack / 카카오톡</td><td>매일</td></tr>
+                <tr><td>주간 미팅</td><td>Zoom / Google Meet</td><td>주 1회</td></tr>
+                <tr><td>마일스톤 리뷰</td><td>화면 시연 + 산출물 문서</td><td>각 단계 완료 시</td></tr>
+                <tr><td>이슈 트래킹</td><td>GitHub Issues / Notion</td><td>상시</td></tr>
+              </table>
+            </article>
+          </div>
+        </div>
+
+        <!-- ═══ 포트폴리오 ═══ -->
+        <div id="page-portfolio" class="page-section space-y-6">
+          <div class="rounded-2xl border border-slate-200/70 bg-white/95 p-5 shadow-soft backdrop-blur md:p-8">
+            <article class="doc-content">
+              <h1>유사 프로젝트 경험</h1>
+              <blockquote>본 프로젝트의 핵심 요구사항(공공기관 제출용 자동 보고서·Flutter 멀티 플랫폼·오프라인 sync·금융급 보안)에 직접 매칭되는 3건의 수행 경험을 소개합니다.</blockquote>
+            </article>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">5종</p>
+              <p class="mt-1 text-sm text-slate-500">규제 양식 자동 보고서 생성 운영</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">6 플랫폼</p>
+              <p class="mt-1 text-sm text-slate-500">Flutter 단일 코드베이스 운영</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">12개</p>
+              <p class="mt-1 text-sm text-slate-500">마이크로서비스 분산 운영 경험</p>
+            </div>
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-4 text-center shadow-soft backdrop-blur">
+              <p class="text-2xl font-bold text-sky-700">100%</p>
+              <p class="mt-1 text-sm text-slate-500">기획·디자인·개발·배포 직접 수행</p>
+            </div>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Series-B -->
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 flex flex-wrap gap-2">
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">B2B SaaS · 핀테크 · 업무자동화</span>
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">규제 양식 자동 생성</span>
+              </div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">VC 투자조합 관리 · VICS 규제 보고 자동화 플랫폼</h3>
+              <p class="mt-1 text-sm text-slate-400">B2B SaaS / 핀테크 · 2023.11 ~ 2024.12 (14개월) · 100% 직접 수행</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>VC 운용사를 위한 투자조합 라이프사이클 관리 + 규제 보고 자동화 SaaS. 펀드 데이터 입력 → AI 투자심사보고서 자동 생성 → VICS 규제 5종 양식 자동 작성·전자 제출까지 엔드투엔드 자동화.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>VICS 규제 5종 양식 자동 작성 + 펀드 데이터 자동 채움 + SFTP 자동 제출</li>
+                  <li>AI 투심보고서 자동 생성 (ChatGPT API 연동)</li>
+                  <li>한국형 다단계 전자결재 (합의·대결·선결·전결·부재위임)</li>
+                  <li>5중 보안: JWT + 2FA + NICE KYC + IP 화이트리스트 + GeoIP·DLP</li>
+                  <li>HTML/이미지/오피스 → PDF 변환·OCR·양식 채우기·병합 7중 문서 처리</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <ul>
+                  <li><strong>공공기관 제출용 양식 자동 생성</strong> — 5종 규제 양식 자동 작성·전자 제출 운영 경험을 본 프로젝트의 MS Word 보고서 자동 생성에 직접 적용</li>
+                  <li><strong>서식 무결성 보장</strong> — 표·페이지 break·인감·전자서명·SVG 도장이 포함된 복잡한 양식의 무결점 자동 생성 검증된 역량</li>
+                  <li><strong>금융 기관급 보안</strong> — 5중 인증·DLP·감사 로그를 본 프로젝트의 공공기관 제출 데이터 보호에 적용</li>
+                  <li><strong>마스터 데이터 + 동적 양식</strong> — 관리자가 양식·기준 데이터를 등록하면 즉시 반영되는 운영 모델 적용 가능</li>
+                </ul>
+                <h4>규모</h4>
+                <p>총 PR 1,652건 · 프론트엔드 페이지 50+ · 백엔드 도메인 모듈 22 · 데이터 엔티티 80+ · DB 마이그레이션 179</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js 13</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">NestJS 10</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">TypeORM</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">MySQL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Lexical · Yjs</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">JWT · 2FA · CASL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS · CloudFormation</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">ChatGPT · Document AI</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Harmony Link -->
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 flex flex-wrap gap-2">
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">B2B SaaS · 헬스케어</span>
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">Flutter 멀티 플랫폼</span>
+              </div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">시니어 주간보호 통합 관리 플랫폼 (Flutter + NestJS)</h3>
+              <p class="mt-1 text-sm text-slate-400">B2B SaaS / 헬스케어 · 2025년 (~6개월) · 100% 직접 수행</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>주간보호센터 종사자(현장)가 모바일 앱으로 돌봄 기록·투약·전자서명을 입력하고, 관리자는 웹 패널로 시설 운영을 관리하는 멀티 플랫폼 관리 시스템. 6개 플랫폼(Android/iOS/Web/macOS/Windows/Linux) 단일 코드베이스 운영.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>현장 종사자 모바일 앱 + 관리자 웹 패널 통합 운영</li>
+                  <li>전자서명 기반 투약의뢰서 (법적 효력 확보)</li>
+                  <li>RBAC 6개 역할 + 2FA + WAF + 암호화 저장소</li>
+                  <li>AWS CDK IaC로 인프라 100% 코드화</li>
+                  <li>Flutter 단일 코드베이스 6개 플랫폼 동시 운영</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <ul>
+                  <li><strong>현장 작업자 모바일 앱 + 관리자 웹의 동일 패턴</strong> — 본 프로젝트의 현장 점검자 앱 + 관리자 패널 구조에 그대로 매칭</li>
+                  <li><strong>Flutter + NestJS 풀스택 스택 일치</strong> — 본 프로젝트 권장 스택과 동일</li>
+                  <li><strong>전자서명 + 6단계 RBAC</strong> — 본 프로젝트의 공공기관 데이터 권한·감사 요구 사항에 직접 적용</li>
+                  <li><strong>규제 산업(헬스케어) 컴플라이언스 경험</strong> — 공공기관 제출 데이터의 법적 책임·보안 요건 대응 역량</li>
+                </ul>
+                <h4>규모</h4>
+                <p>총 코드 133,000+ LOC · API 140+ · 6 플랫폼 · DB 마이그레이션 90 · 다국어 2개 (한/영) 2,532 키 · CI/CD 8 워크플로우</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter 3.35</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">BLoC · Clean Architecture</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">NestJS 10</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js 13 · MUI · CASL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">MySQL 8.0</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS CDK · Docker</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Firebase Auth · FCM</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Connectin -->
+            <div class="rounded-2xl border border-slate-200/70 bg-white/90 p-5 shadow-soft backdrop-blur md:p-8">
+              <div class="mb-3 flex flex-wrap gap-2">
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-sky-100 text-sky-700 border-sky-200">B2B 네트워킹 · SaaS</span>
+                <span class="inline-flex rounded-full border px-2.5 py-1 text-sm font-semibold tracking-[0.12em] bg-amber-100 text-amber-700 border-amber-200">오프라인 동기화 · 사진 OCR</span>
+              </div>
+              <h3 class="text-lg font-semibold tracking-tight text-slate-900">디지털 명함 · 프로페셔널 네트워킹 플랫폼</h3>
+              <p class="mt-1 text-sm text-slate-400">B2B SaaS / 네트워킹 · 2025.05 ~ 2025.08 (3개월) · 100% 직접 수행</p>
+              <div class="mt-3 doc-content">
+                <h4>프로젝트 개요</h4>
+                <p>물리적 명함 교환의 한계를 해결하기 위해 OCR 사진 스캐닝, BLE/GPS 기반 근거리 탐색, Signal Protocol E2E 암호화 메시징을 결합한 멀티 플랫폼 디지털 명함 SaaS. 12개 마이크로서비스 분산 운영.</p>
+                <h4>핵심 기능</h4>
+                <ul>
+                  <li>OCR 명함 스캐닝 (카메라 → 디지털 명함 자동 변환)</li>
+                  <li>BLE + GPS 이중 모드 오프라인 탐색</li>
+                  <li>Signal Protocol E2E 암호화 (서버 운영자도 메시지 열람 불가)</li>
+                  <li>12개 마이크로서비스 독립 배포·확장·장애 격리</li>
+                  <li>Firebase App Check + AWS KMS 키 관리</li>
+                </ul>
+                <h4>본 프로젝트와의 유사점</h4>
+                <ul>
+                  <li><strong>오프라인 우선 시나리오 검증</strong> — BLE+GPS 오프라인 탐색·자체 sync 큐 운영 경험을 본 프로젝트의 통신 음영지역 sync에 직접 적용</li>
+                  <li><strong>사진 자동 처리 파이프라인</strong> — OCR + 메타데이터 추출·변환 운영 경험으로 본 프로젝트의 사진 캡션 합성·EXIF 보존을 안정 구현</li>
+                  <li><strong>금융급 E2E 암호화</strong> — Signal Protocol E2E·AWS KMS·Firebase App Check를 공공기관 제출 데이터 보호에 적용</li>
+                  <li><strong>Flutter 3.x + Clean Architecture</strong> — 본 프로젝트와 동일 모바일 스택 검증</li>
+                </ul>
+                <h4>규모</h4>
+                <p>총 ~2,351 파일 · 12 마이크로서비스 · 63 API · 38 데이터 모델 · 3 플랫폼 (iOS/Android/Web) · 30 DB 마이그레이션</p>
+                <h4>기술 스택</h4>
+                <div class="flex flex-wrap gap-1.5 not-prose">
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Flutter 3.22</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">BLoC</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Express.js · Sequelize</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">PostgreSQL</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Next.js 15 · Tailwind</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Signal Protocol</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">AWS KMS · GCP Cloud Run</span>
+                  <span class="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-sm text-slate-500">Firebase App Check</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border border-sky-200/70 bg-gradient-to-br from-sky-50 to-brand-50 p-6 text-center shadow-soft md:p-10">
+            <h2 class="text-xl font-bold tracking-tight text-slate-900 md:text-2xl">함께 만들어 가겠습니다</h2>
+            <p class="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">프로젝트에 대해 더 자세한 논의를 원하시면 미팅을 신청해 주세요.</p>
+          </div>
+        </div>
+
+        <div id="page-nav" class="mt-6 flex items-center justify-between gap-4" style="display:none;">
+          <a id="nav-prev" href="#home"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white">
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            <span>
+              <span class="block text-xs text-slate-400">이전</span>
+              <span id="nav-prev-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">홈</span>
+            </span>
+          </a>
+          <a id="nav-next" href="#overview"
+             class="group flex items-center gap-2 rounded-2xl border border-slate-200/70 bg-white/90 px-5 py-3 shadow-soft backdrop-blur transition hover:-translate-y-0.5 hover:border-sky-200 hover:bg-white text-right ml-auto">
+            <span>
+              <span class="block text-xs text-slate-400">다음</span>
+              <span id="nav-next-label" class="block text-sm font-semibold text-slate-700 group-hover:text-sky-700">프로젝트 소개</span>
+            </span>
+            <svg class="w-5 h-5 text-slate-400 transition group-hover:text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+
+      </main>
+    </div>
+
+    <footer class="mt-10 border-t border-slate-200 pt-6 text-xs text-slate-500">
+      &copy; 2026 &middot; 본 제안서는 시설물 성능점검 및 보고서 자동 생성 앱 구축 프로젝트를 위해 작성되었습니다.
+    </footer>
+  </div>
+
+  <script>
+    const pages = ['home', 'overview', 'estimate', 'manday', 'prd', 'timeline', 'portfolio'];
+    const pageLabels = {
+      home: '홈', overview: '프로젝트 소개', estimate: '견적서',
+      manday: '공수계산서', prd: 'PRD', timeline: '일정 제안', portfolio: '유사 프로젝트 경험'
+    };
+
+    function navigate(pageId) {
+      if (!pages.includes(pageId)) pageId = 'home';
+      document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+      const target = document.getElementById('page-' + pageId);
+      if (target) target.classList.add('active');
+      document.querySelectorAll('.nav-link').forEach(link => {
+        if (link.dataset.page === pageId) {
+          link.className = 'nav-link block rounded-xl border px-3 py-2 text-sm border-sky-200 bg-sky-50 font-medium text-sky-700';
+        } else {
+          link.className = 'nav-link block rounded-xl border border-transparent px-3 py-2 text-sm text-slate-600 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-900';
+        }
+      });
+      updatePageNav(pageId);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      closeSidebar();
+    }
+
+    function updatePageNav(pageId) {
+      const nav = document.getElementById('page-nav');
+      const idx = pages.indexOf(pageId);
+      const prevBtn = document.getElementById('nav-prev');
+      const nextBtn = document.getElementById('nav-next');
+      const prevLabel = document.getElementById('nav-prev-label');
+      const nextLabel = document.getElementById('nav-next-label');
+      nav.style.display = (pageId === 'home') ? 'none' : 'flex';
+      if (idx > 0) {
+        prevBtn.href = '#' + pages[idx - 1];
+        prevLabel.textContent = pageLabels[pages[idx - 1]];
+        prevBtn.style.visibility = 'visible';
+      } else {
+        prevBtn.style.visibility = 'hidden';
+      }
+      if (idx < pages.length - 1) {
+        nextBtn.href = '#' + pages[idx + 1];
+        nextLabel.textContent = pageLabels[pages[idx + 1]];
+        nextBtn.style.visibility = 'visible';
+      } else {
+        nextBtn.style.visibility = 'hidden';
+      }
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.remove('open');
+    }
+
+    function handleHash() {
+      const hash = (location.hash || '#home').replace('#', '');
+      navigate(hash);
+    }
+    window.addEventListener('hashchange', handleHash);
+    window.addEventListener('DOMContentLoaded', handleHash);
+
+    document.getElementById('sidebar-toggle').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.toggle('open');
+      document.getElementById('sidebar-backdrop').classList.toggle('open');
+    });
+  </script>
+</body>
+</html>
